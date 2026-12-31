@@ -91,6 +91,8 @@ body.dark-mode .settings-status{color:#c9b69f}
 </div>
 <div class="player"><button id="play" aria-label="Play music">▶</button><div><small>A SONG FOR THIS LETTER</small><label for="music" id="musicName">choose your music +</label><input id="music" type="file" accept="audio/*"></div></div><audio id="audio" loop></audio>
 <script>
+const DEFAULT_PHOTOS=['foto1.jpeg','foto2.jpeg','foto3.jpeg','foto4.jpeg','foto5.jpeg'];
+const DEFAULT_MUSIC='song.mp3';
 const DB_NAME='veroRakaVintageKeepsake',STORE='assets';
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE);};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function putAsset(key,blob){try{const db=await openDB();return new Promise(resolve=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(blob,key);tx.oncomplete=resolve;tx.onerror=resolve;});}catch(e){}}
@@ -109,8 +111,8 @@ document.addEventListener('click',e=>{if(panel.classList.contains('open')&&!pane
 function renderPhotos(urls){const wrap=document.getElementById('photos');wrap.innerHTML='';urls.forEach(url=>{const frame=document.createElement('div');frame.className='photo';const img=document.createElement('img');img.src=url;img.alt='Kenangan Vero dan Raka';frame.appendChild(img);wrap.appendChild(frame);});}
 document.getElementById('photoInput').addEventListener('change',async e=>{const files=[...e.target.files].slice(0,12);if(!files.length)return;await clearPhotos();const urls=[];for(let i=0;i<files.length;i++){await putAsset('photo-'+i,files[i]);urls.push(URL.createObjectURL(files[i]));}renderPhotos(urls);status.textContent='Foto tersimpan di browser ini.';});
 music.addEventListener('change',async()=>{if(music.files[0]){await putAsset('music',music.files[0]);audio.src=URL.createObjectURL(music.files[0]);musicName.textContent=music.files[0].name;audio.play().then(()=>play.textContent='Ⅱ').catch(()=>{});status.textContent='Musik tersimpan di browser ini.';}});
-play.addEventListener('click',()=>{if(!audio.src){music.click();return;}if(audio.paused){audio.play();play.textContent='Ⅱ';}else{audio.pause();play.textContent='▶';}});
-(async()=>{const savedMusic=await getAsset('music');if(savedMusic){audio.src=URL.createObjectURL(savedMusic);musicName.textContent='saved soundtrack';}const urls=[];for(let i=0;i<12;i++){const blob=await getAsset('photo-'+i);if(!blob)break;urls.push(URL.createObjectURL(blob));}if(urls.length)renderPhotos(urls);})();
+play.addEventListener('click',()=>{if(!audio.src){audio.src=DEFAULT_MUSIC;}if(audio.paused){audio.play().then(()=>play.textContent='Ⅱ').catch(()=>{});}else{audio.pause();play.textContent='▶';}});
+(async()=>{const savedMusic=await getAsset('music');if(savedMusic){audio.src=URL.createObjectURL(savedMusic);musicName.textContent='saved soundtrack';}else{audio.src=DEFAULT_MUSIC;musicName.textContent='song.mp3';}const urls=[];for(let i=0;i<12;i++){const blob=await getAsset('photo-'+i);if(!blob)break;urls.push(URL.createObjectURL(blob));}if(urls.length)renderPhotos(urls);else renderPhotos(DEFAULT_PHOTOS);})();
 const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('show');observer.unobserve(e.target);}}),{threshold:.12});document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
 </script>
 </body></html>
